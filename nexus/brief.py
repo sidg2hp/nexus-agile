@@ -1,5 +1,7 @@
 """Constrained extractive agents. Models can select evidence IDs only."""
 
+from collections import Counter
+import json
 from typing import Literal
 
 import httpx
@@ -46,22 +48,32 @@ def coordinate(tickets, result, model=None, single=False):
     }
 
     def choose(data):
+        schema = Choice.model_json_schema()
+        schema["properties"]["evidence"].update(
+            minItems=1,
+            maxItems=min(len(data), 8 if single else 2),
+            items={"type": "string", "enum": list(data)},
+        )
         response = httpx.post(
             "http://127.0.0.1:11434/api/generate",
             json=dict(
                 model=model,
                 stream=False,
-                options={"temperature": 0, "seed": 42},
-                format=Choice.model_json_schema(),
-                prompt="Select up to two most urgent evidence keys per role. Preserve exact keys. "
-                + str(data),
+                options={"temperature": 0, "seed": 42, "num_predict": 192},
+                format=schema,
+                prompt="Return JSON with an evidence array of unique keys. Select one or two "
+                "urgent keys for each represented role. Preserve exact keys. "
+                + json.dumps(data),
             ),
             timeout=30,
         )
         response.raise_for_status()
         ids = Choice.model_validate_json(response.json()["response"]).evidence
-        if not ids or set(ids) - data.keys():
-            raise ValueError("Unknown claim")
+        if not ids or len(ids) != len(set(ids)) or set(ids) - data.keys():
+            raise ValueError("Missing, duplicate or unknown claim")
+        counts = Counter(k.split("/", 1)[0] if single else "role" for k in ids)
+        if max(counts.values()) > 2:
+            raise ValueError("Too many claims for a role")
         return ids
 
     previous = None
@@ -81,7 +93,7 @@ def coordinate(tickets, result, model=None, single=False):
                     ids = choose(rows)
                 selected = {k: rows[k] for k in ids}
                 mode = model
-            except (ValueError, KeyError, httpx.HTTPError):
+            except (ValueError, KeyError, TypeError, httpx.HTTPError):
                 mode = "Template (model unavailable or invalid)"
         out.append(
             Note(role=role, mode=mode, lines=selected, disagreement=selected != rows)

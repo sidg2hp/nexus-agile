@@ -56,6 +56,18 @@ The adapters are Python library interfaces separate from the web process. Live t
 
 The JSON includes sample standard deviations and four template briefing runs. Citation scoring compares selected lines to canonical templates, so passing demonstrates structural consistency only. Resource measurements cover Python allocations. This narrow synthetic family cannot establish delivery outcomes or human time savings.
 
+## Local briefing experiment
+
+[Model run](local-model.json) with Ollama 0.40.25 and Qwen2.5 0.5B Q4_K_M (manifest a8b0c5157701), seed 42, temperature zero. Run `python -m nexus.benchmark --model qwen2.5:0.5b` with this model served on localhost port 11434. The first four scenarios of the planner experiment use the missing-reserve schedule. The model sees a dictionary of approved facts and can return only their keys. Each nonempty role accepts up to two distinct keys. Invalid selections trigger the full template for that role.
+
+| Method | Mean seconds | Mean role fallbacks | Mean lines shown | Mean omitted lines |
+|---|---:|---:|---:|---:|
+| Templates | 0.00043 | 0 | 9.5 | 0 |
+| One model request | 5.99 | 3.25 | 9.5 | 0 |
+| Separate requests per role | 7.10 | 0 | 5.5 | 4 |
+
+The separate calls reliably returned selections on these cases. The one-call method retained full coverage only with frequent fallback. The line cap causes omissions by design. Whether the selected lines matter most to a reviewer is untested. Times include validation, fallback and any model startup, with the single-call variant run first. This fixed order and four examples limit latency comparisons. The web demo keeps templates for speed and coverage.
+
 ## Verification · 21 December 2026 IST
 
 | Surface | Evidence and remaining limits |
@@ -63,7 +75,7 @@ The JSON includes sample standard deviations and four template briefing runs. Ci
 | PostgreSQL and browser | 19 automated tests passed against local PostgreSQL. Production frontend built. Chromium walkthrough confirmed stale stop, reapproval and completion. Mobile layout inspected at 390px. |
 | GitHub REST | Public unauthenticated GETs succeeded on eight open-PR pages of apache/kafka. KAFKA-21868 matched [PR 24769](https://github.com/apache/kafka/pull/24769). Requested reviewers and checks for head 2e0cef9ea9ff returned HTTP 200 with zero individuals, teams and runs. Nonempty lists, stale heads, outages and verified mappings covered by fixtures only. |
 | Jira MCP and REST | Mocked pagination, permission, sandbox edit and read-back. Live verification pending. Public fallback uses isolated simulated Jira. |
-| Ollama | Adversarial and fallback tests only. Live model comparison pending. |
+| Ollama | Local Qwen comparison completed on four synthetic boards. The browser uses deterministic templates. |
 | Hosting | Compose, Render blueprint and CI provided. Docker, hosted startup, remote CI and cold starts pending verification. |
 
 ## Release and recovery

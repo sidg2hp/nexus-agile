@@ -21,3 +21,24 @@ def test_guard(monkeypatch):
     )
     assert all("invalid" in n.mode for n in notes if n.lines)
     assert notes[1].lines == {"PAY-143": "Starts after PAY-142"}
+
+
+def test_model_role_limits_and_duplicates(monkeypatch):
+    import json
+
+    def choose(ids):
+        def fake(*args, **kwargs):
+            return httpx.Response(
+                200,
+                request=httpx.Request("POST", "http://localhost"),
+                json={"response": json.dumps({"evidence": ids})},
+            )
+
+        monkeypatch.setattr(httpx, "post", fake)
+        return coordinate(sprint, {}, "local")[2]
+
+    assert "invalid" in choose(["PAY-142", "PAY-142"]).mode
+    assert "invalid" in choose(["PAY-142", "PAY-143", "PAY-144"]).mode
+    note = choose(["PAY-142", "PAY-144"])
+    assert list(note.lines) == ["PAY-142", "PAY-144"]
+    assert note.mode == "local" and note.disagreement

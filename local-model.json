@@ -1,0 +1,270 @@
+{
+  "brief": {
+    "coordinated": {
+      "citations": [
+        4,
+        5.5,
+        1.0
+      ],
+      "fallback_roles": [
+        4,
+        0,
+        0.0
+      ],
+      "ms": [
+        4,
+        7101.4732,
+        1277.6317
+      ],
+      "omissions": [
+        4,
+        4,
+        0.0
+      ],
+      "python_peak_bytes": [
+        4,
+        135260.5,
+        17705.8889
+      ],
+      "unsupported": [
+        4,
+        0,
+        0.0
+      ]
+    },
+    "single": {
+      "citations": [
+        4,
+        9.5,
+        1.0
+      ],
+      "fallback_roles": [
+        4,
+        3.25,
+        0.5
+      ],
+      "ms": [
+        4,
+        5986.7251,
+        1236.1544
+      ],
+      "omissions": [
+        4,
+        0,
+        0.0
+      ],
+      "python_peak_bytes": [
+        4,
+        403442,
+        616708.1812
+      ],
+      "unsupported": [
+        4,
+        0,
+        0.0
+      ]
+    },
+    "template": {
+      "citations": [
+        4,
+        9.5,
+        1.0
+      ],
+      "fallback_roles": [
+        4,
+        0,
+        0.0
+      ],
+      "ms": [
+        4,
+        0.4345,
+        0.105
+      ],
+      "omissions": [
+        4,
+        0,
+        0.0
+      ],
+      "python_peak_bytes": [
+        4,
+        3708,
+        355.8333
+      ],
+      "unsupported": [
+        4,
+        0,
+        0.0
+      ]
+    }
+  },
+  "columns": [
+    "n",
+    "mean",
+    "sample_sd"
+  ],
+  "model": "qwen2.5:0.5b",
+  "ortools": "9.15.6755",
+  "planner": {
+    "Exact": {
+      "capacity_exceeded": [
+        64,
+        0,
+        0.0
+      ],
+      "deferred_weight": [
+        64,
+        0.375,
+        0.9512
+      ],
+      "moves": [
+        64,
+        2.2344,
+        0.9879
+      ],
+      "ms": [
+        64,
+        10.9506,
+        5.0329
+      ],
+      "no_plan": [
+        64,
+        0,
+        0.0
+      ],
+      "review_overlap": [
+        64,
+        0,
+        0.0
+      ]
+    },
+    "Greedy": {
+      "capacity_exceeded": [
+        64,
+        0.2344,
+        0.427
+      ],
+      "deferred_weight": [
+        64,
+        4.125,
+        4.2743
+      ],
+      "moves": [
+        64,
+        1.8906,
+        0.7584
+      ],
+      "ms": [
+        64,
+        0.1161,
+        0.0514
+      ],
+      "no_plan": [
+        64,
+        0,
+        0.0
+      ],
+      "review_overlap": [
+        64,
+        1,
+        0.0
+      ]
+    },
+    "Jira": {
+      "capacity_exceeded": [
+        64,
+        0.5312,
+        0.503
+      ],
+      "deferred_weight": [
+        64,
+        0.0938,
+        0.4261
+      ],
+      "moves": [
+        64,
+        1.875,
+        0.9512
+      ],
+      "ms": [
+        64,
+        9.3696,
+        3.2823
+      ],
+      "no_plan": [
+        64,
+        0,
+        0.0
+      ],
+      "review_overlap": [
+        64,
+        1,
+        0.0
+      ]
+    },
+    "Missing": {
+      "capacity_exceeded": [
+        64,
+        0.5312,
+        0.503
+      ],
+      "deferred_weight": [
+        64,
+        0.0938,
+        0.4261
+      ],
+      "moves": [
+        64,
+        1.875,
+        0.9512
+      ],
+      "ms": [
+        64,
+        9.145,
+        2.7568
+      ],
+      "no_plan": [
+        64,
+        0,
+        0.0
+      ],
+      "review_overlap": [
+        64,
+        1,
+        0.0
+      ]
+    },
+    "Noisy": {
+      "capacity_exceeded": [
+        64,
+        0.1875,
+        0.3934
+      ],
+      "deferred_weight": [
+        64,
+        0.5156,
+        1.2598
+      ],
+      "moves": [
+        64,
+        2.2188,
+        1.076
+      ],
+      "ms": [
+        64,
+        10.242,
+        3.2817
+      ],
+      "no_plan": [
+        64,
+        0,
+        0.0
+      ],
+      "review_overlap": [
+        64,
+        0.5781,
+        0.4978
+      ]
+    }
+  },
+  "seed": 727
+}
