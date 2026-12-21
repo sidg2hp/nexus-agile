@@ -11,6 +11,9 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
 
+PROJECT_KEY = r"[A-Z][A-Z0-9]+"
+
+
 @asynccontextmanager
 async def atlassian(bearer, site):
     async with (
@@ -34,7 +37,7 @@ async def atlassian(bearer, site):
 
 
 async def backlog(call, project):
-    if not re.fullmatch("[A-Z][A-Z0-9]+", project):
+    if not re.fullmatch(PROJECT_KEY, project):
         raise ValueError("Invalid project")
     cursor = {}
     rows = []
@@ -87,7 +90,7 @@ def signals(client, repo, keys, verified, budget=40):
             linked = sorted(
                 set(
                     re.findall(
-                        r"(?<![A-Za-z0-9])([A-Z]+-\d+)(?![A-Za-z0-9])",
+                        rf"(?<![A-Za-z0-9])({PROJECT_KEY}-\d+)(?![A-Za-z0-9])",
                         pr["title"] + " " + pr["head"]["ref"],
                     )
                 )

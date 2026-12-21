@@ -30,7 +30,9 @@ def test_github():
                     json=[],
                     headers={"Link": '<https://api.github.com/>; rel="next"'},
                 )
-            data = [dict(title="PAY-142", number=4, head=dict(ref="fix", sha="abc"))]
+            data = [
+                dict(title="PAY-142", number=4, head=dict(ref="fix/AB2-123", sha="abc"))
+            ]
         elif path.endswith("requested_reviewers"):
             data = dict(users=pending, teams=[dict(slug="dev")])
         else:
@@ -42,10 +44,13 @@ def test_github():
     )
 
     def run(n=40):
-        return signals(client, "org/one", ["PAY-142"], {"theo": "verified"}, n)
+        return signals(
+            client, "org/one", ["PAY-142", "AB2-123"], {"theo": "verified"}, n
+        )
 
     s = run()
     assert fresh(s) and s["rows"][0]["pending"] == ["verified"]
+    assert s["rows"][0]["keys"] == ["AB2-123", "PAY-142"]
     assert not s["rows"][0]["checks"]
     pending.clear()
     assert not run()["rows"][0]["pending"]
