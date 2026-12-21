@@ -2,6 +2,10 @@
 
 A sprint lead loses an API owner two days before a payouts release. Who can take seven hours of work before QA starts? Compare a Jira-only schedule against one that protects an engineer's pending review. Inspect and approve the exact assignee changes.
 
+[Watch the local demo](docs/walkthrough.mp4)
+
+![Review reserve and two alternative sprint schedules](docs/dashboard.png)
+
 [Atlassian's Jira Delivery](https://support.atlassian.com/rovo/docs/work-with-jira-delivery-agent/) already addresses workload changes. This project focuses on reproducible constrained scheduling, manual review reserves, evidence provenance and interrupted change recovery. No claim of superiority over Jira is implied.
 
 ## Run the simulation
