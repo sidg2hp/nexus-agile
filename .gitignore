@@ -1,0 +1,8 @@
+.venv
+__pycache__
+dist
+node_modules
+*.db*
+.env*
+.pytest_cache
+.ruff_cache
