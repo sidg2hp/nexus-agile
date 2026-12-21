@@ -1,0 +1,10 @@
+*
+!requirements.txt
+!nexus/*.py
+!nexus
+!main.tsx
+!index.html
+!tsconfig.json
+!style.css
+!package*.json
+**/__pycache__

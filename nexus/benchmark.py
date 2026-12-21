@@ -50,6 +50,15 @@ def run(model=None, n=64):
             row = dict(ms=elapsed, no_plan=int(not feasible))
             if feasible:
                 row.update(
+                    capacity_exceeded=int(
+                        sum(
+                            t.hours
+                            for t in ts
+                            if t.key in p and p[t.key]["owner"] == "Theo Lim"
+                        )
+                        + actual
+                        > b.deadline
+                    ),
                     review_overlap=int(not valid(ts, b.starts(), b.deadline, p)),
                     moves=sum(t.owner != p[t.key]["owner"] for t in ts if t.key in p),
                     deferred_weight=sum(t.points for t in ts if t.key not in p),

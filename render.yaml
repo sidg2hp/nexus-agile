@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: nexus-agile
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: HTTPS_ONLY
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
