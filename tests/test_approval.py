@@ -42,3 +42,35 @@ def test_sandbox():
             assert state == ["old", "approved"]
 
     asyncio.run(run())
+
+
+def test_second_ticket_stale_before_or_during_batch():
+    async def run(change_during):
+        changes = [dict(key=k, old="old", new="new") for k in ("TEST-1", "TEST-2")]
+        grant = dict(
+            changes=changes,
+            reviewer="person",
+            expires=time.time() + 60,
+            versions={"TEST-1": 1, "TEST-2": 1},
+        )
+        state = {"TEST-1": ("old", 1), "TEST-2": ("old", 1 if change_during else 2)}
+        writes = []
+
+        async def read(k):
+            return state[k]
+
+        async def allowed(k, n):
+            return True
+
+        async def assign(k, n):
+            writes.append(k)
+            state[k] = (n, 2)
+            state["TEST-2"] = ("old", 2)
+
+        result = await execute(grant, "person", read, allowed, assign)
+        assert writes == (["TEST-1"] if change_during else [])
+        assert "TEST-2 changed" in result["status"]
+        assert result["pending"] == changes[len(writes) :]
+
+    asyncio.run(run(False))
+    asyncio.run(run(True))

@@ -7,20 +7,32 @@ import time
 async def execute(grant, reviewer, read, allowed, assign):
     pending = list(grant["changes"])
     applied = []
+
+    async def conflict(edit):
+        key = edit["key"]
+        try:
+            if reviewer != grant["reviewer"] or not await allowed(key, edit["new"]):
+                return "Permission denied"
+            if await read(key) != (edit["old"], grant["versions"][key]):
+                return f"Stopped · {key} changed since approval"
+            if time.time() >= grant["expires"]:
+                return "Approval expired"
+        except Exception:
+            return f"Stopped · could not verify {key}"
+        return None
+
+    # Catch stale later tickets before the first write. State can still change
+    # during the batch, so recheck each ticket immediately before assigning it.
+    for edit in grant["changes"]:
+        if error := await conflict(edit):
+            return dict(status=error, applied=applied, pending=pending)
     status = "Completed"
     for edit in grant["changes"]:
+        if error := await conflict(edit):
+            status = error
+            break
         k, target = edit["key"], edit["new"]
         try:
-            if reviewer != grant["reviewer"] or not await allowed(k, target):
-                status = "Permission denied"
-                break
-            before = await read(k)
-            if before != (edit["old"], grant["versions"][k]):
-                status = f"Stopped · {k} changed since approval"
-                break
-            if time.time() >= grant["expires"]:
-                status = "Approval expired"
-                break
             try:
                 await assign(k, target)
             except Exception:

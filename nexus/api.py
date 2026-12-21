@@ -124,6 +124,7 @@ class Action(BaseModel):
     op: Literal["reset", "plan", "approve", "apply", "edit"]
     revision: str
     board: Board | None = None
+    key: str | None = None
     index: Literal[0, 1] = 0
     diff: list[dict] = []
     failure: Literal["none", "timeout", "partial", "denied"] = "none"
@@ -162,7 +163,9 @@ async def update(action: Action, request: Request):
             message = "Assignee changes approved"
             details = dict(changes=changes, snapshot=current.revision)
         elif action.op == "edit" and grant:
-            k = grant["changes"][0]["key"]
+            k = action.key or grant["changes"][0]["key"]
+            if k not in {change["key"] for change in grant["changes"]}:
+                raise HTTPException(400, "Select an issue in this approval.")
             state["versions"][k] += 1
             message = f"{k} edited in simulated Jira"
         elif action.op == "apply" and grant:

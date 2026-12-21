@@ -30,7 +30,7 @@ All browser data is fictional. The simulation runs a real solver and persists si
 - React and TypeScript render a FastAPI snapshot. SQLAlchemy creates the v1 schema at startup. Each mutation appends an immutable revision and advances its visitor pointer conditionally. Conflicting requests roll back. An opaque HTTP-only cookie identifies one browser session, shared across tabs. This is demo identity only. Sessions expire in an hour and expired records are removed on later loads. Activity shows the last 50 events.
 - CP-SAT chooses optional intervals in whole working hours, one concurrent task per person. Eligibility, availability, precedence, mandatory scope and the common deadline are hard constraints. Optional work may be deferred. Deadline first maximises priority then minimises changes. Fewest moves reverses these objectives. Both prefer earlier starts and report slack until the last task. A separate checker validates each schedule. A one-second solver cutoff with no certified optimum returns an unresolved result. Conflict sets need not be minimal.
 - Four briefing roles select from typed, ticket-linked statements. The UI always uses templates. The optional benchmark can run one combined or multiple local Ollama selections using `python -m nexus.benchmark --model INSTALLED_TAG` with a running localhost server. Seed 42, temperature zero. Unknown citations and malformed results fall back to templates. Selection differences are flagged. No ticket prose, write tools or credentials enter the model prompt.
-- Approval lives on the server for five minutes, bound to the browser reviewer, revision, expected versions and exact diff. Each edit has permission and version checks followed by read-back. Stop on ambiguity. A Jira batch is non-atomic and a concurrent external edit between read and write is still possible. The demo audit records application actions only.
+- Approval lives on the server for five minutes, bound to the browser reviewer, revision, expected versions and exact diff. The whole batch passes permission and version checks before the first write. Each edit repeats those checks and verifies by read-back. Stop on ambiguity. A Jira batch is non-atomic and a concurrent external edit between read and write is still possible. The demo audit records application actions only.
 
 ## Private integration boundary
 
@@ -56,7 +56,7 @@ The JSON includes sample standard deviations and four template briefing runs. Ci
 
 | Surface | Evidence and remaining limits |
 |---|---|
-| PostgreSQL and browser | 15 automated tests passed against local PostgreSQL. Production frontend built. Chromium walkthrough confirmed stale stop, reapproval and completion. Mobile layout inspected at 390px. |
+| PostgreSQL and browser | 19 automated tests passed against local PostgreSQL. Production frontend built. Chromium walkthrough confirmed stale stop, reapproval and completion. Mobile layout inspected at 390px. |
 | GitHub REST | Public unauthenticated GETs succeeded on eight open-PR pages of apache/kafka. KAFKA-21868 matched [PR 24769](https://github.com/apache/kafka/pull/24769). Requested reviewers and checks for head 2e0cef9ea9ff returned HTTP 200 with zero individuals, teams and runs. Nonempty lists, stale heads, outages and verified mappings covered by fixtures only. |
 | Jira MCP and REST | Mocked pagination, permission, sandbox edit and read-back. Live verification pending. Public fallback uses isolated simulated Jira. |
 | Ollama | Adversarial and fallback tests only. Live model comparison pending. |

@@ -87,3 +87,23 @@ def test_partial_consumes_grant_and_replay_cannot_edit_or_duplicate_history():
         assert refreshed["events"] == partial["events"]
         assert refreshed["owners"] == partial["owners"]
         assert refreshed["versions"] == partial["versions"]
+
+
+def test_stale_second_ticket_stops_before_first_write():
+    with TestClient(app, headers={"x-board": "1"}) as c:
+        b = c.get("/api").json()
+        changes = b["plans"][0]["changes"]
+        approved = c.post(
+            "/api", json=dict(op="approve", revision=b["revision"], diff=changes)
+        ).json()
+        key = changes[1]["key"]
+        edited = c.post(
+            "/api", json=dict(op="edit", revision=approved["revision"], key=key)
+        ).json()
+        result = c.post(
+            "/api", json=dict(op="apply", revision=edited["revision"])
+        ).json()
+        assert key in result["outcome"]["status"]
+        assert not result["outcome"]["applied"]
+        assert result["outcome"]["pending"] == changes
+        assert result["owners"] == b["owners"]
