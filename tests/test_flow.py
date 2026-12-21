@@ -41,3 +41,49 @@ def test_isolation():
         )
         a.post("/api", json=dict(op="reset", revision=revision))
         assert b.get("/api").json()["revision"] == current
+
+
+def test_approval_metadata_stays_private():
+    with TestClient(app, headers={"x-board": "1"}) as c:
+        initial = c.get("/api")
+        assert "HttpOnly" in initial.headers["set-cookie"]
+        sid = c.cookies["visitor"]
+        board = initial.json()
+        approved = c.post(
+            "/api",
+            json=dict(
+                op="approve",
+                revision=board["revision"],
+                diff=board["plans"][0]["changes"],
+            ),
+        )
+        for response in (approved, c.get("/api")):
+            assert set(response.json()["grant"]) == {"changes", "expires", "index"}
+            assert sid not in response.text
+
+
+def test_partial_consumes_grant_and_replay_cannot_edit_or_duplicate_history():
+    with TestClient(app, headers={"x-board": "1"}) as c:
+        b = c.get("/api").json()
+        changes = b["plans"][0]["changes"]
+        approved = c.post(
+            "/api", json=dict(op="approve", revision=b["revision"], diff=changes)
+        ).json()
+        partial = c.post(
+            "/api",
+            json=dict(op="apply", revision=approved["revision"], failure="partial"),
+        ).json()
+        assert partial["grant"] is None
+        assert partial["outcome"]["applied"] == changes[:1]
+        assert partial["outcome"]["pending"] == changes[1:]
+        for snapshot in (approved, partial):
+            assert (
+                c.post(
+                    "/api", json=dict(op="apply", revision=snapshot["revision"])
+                ).status_code
+                == 409
+            )
+        refreshed = c.get("/api").json()
+        assert refreshed["events"] == partial["events"]
+        assert refreshed["owners"] == partial["owners"]
+        assert refreshed["versions"] == partial["versions"]

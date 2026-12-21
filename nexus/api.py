@@ -74,8 +74,15 @@ def compare(state):
 def view(db, sid, revision, state):
     plans = compare(state)
     tickets = Board(**state["board"]).tickets()
+    grant = state["grant"]
     return dict(
-        **state,
+        board=state["board"],
+        owners=state["owners"],
+        versions=state["versions"],
+        outcome=state["outcome"],
+        grant={key: grant[key] for key in ("changes", "expires", "index")}
+        if grant
+        else None,
         revision=revision,
         tickets=tickets,
         plans=plans,
