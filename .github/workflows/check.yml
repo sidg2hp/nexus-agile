@@ -29,3 +29,16 @@ jobs:
       - run: python -m pytest -q
       - run: python -m nexus.benchmark
       - run: docker build -t nexus-agile .
+      - run: |
+          pip install playwright
+          uvicorn nexus.api:app --host 127.0.0.1 --port 8021 &
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8021/health
+          BROWSER="$(command -v google-chrome)" python browser.py
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: docker save nexus-agile | gzip > release.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: nexus-agile
+          path: release.tar.gz
+          retention-days: 1
