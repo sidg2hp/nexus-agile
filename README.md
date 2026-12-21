@@ -1,0 +1,69 @@
+# Nexus Agile
+
+A sprint lead loses an API owner two days before a payouts release. Who can take seven hours of work before QA starts? Compare a Jira-only schedule against one that protects an engineer's pending review. Inspect and approve the exact assignee changes.
+
+[Atlassian's Jira Delivery](https://support.atlassian.com/rovo/docs/work-with-jira-delivery-agent/) already addresses workload changes. This project focuses on reproducible constrained scheduling, manual review reserves, evidence provenance and interrupted change recovery. No claim of superiority over Jira is implied.
+
+## Run the simulation
+
+Run `docker compose up --build` and open [the board](http://127.0.0.1:8021). PostgreSQL stays inside the Compose network. For local development with Python 3.12, uv and Node 22, the following uses SQLite unless DATABASE_URL points to PostgreSQL.
+
+```sh
+uv venv --python 3.12
+. .venv/bin/activate
+uv pip sync requirements.txt
+npm ci && npm run build
+python -m pytest -q
+python -m nexus.benchmark
+uvicorn nexus.api:app --port 8021
+```
+
+All browser data is fictional. The simulation runs a real solver and persists simulated edits. There are no visitor credentials or live write routes.
+
+1. Start with Mira unavailable. Open Sources to inspect PR #83, its head, checks and individual and team requests. Switch GitHub signals off and on. The lead sets Theo's review hours explicitly.
+2. Select Fewest moves. One change keeps 31 of 39 priority points. Deadline first keeps all 39 and changes four owners. Click a schedule block to inspect its constraints. Try a 9h deadline to see the 7h API → 3h QA conflict. Edit scenario adds a mandatory tax fix.
+3. Reset and review four changes. Approve, edit the first ticket in simulated Jira, then apply. The stale proposal stops before writing anything. Replan, approve and apply again. Inspect Activity for the recorded diff and read-back result.
+4. Repeat with partial failure to stop after the first change, denied access to block the first change, or timeout to reconcile committed edits by re-reading. Replan from confirmed owners. For corrections, review each inverse edit against fresh state. Reset restores fictional defaults and keeps this visitor's history until expiry.
+
+## Architecture and limits
+
+- React and TypeScript render a FastAPI snapshot. SQLAlchemy creates the v1 schema at startup. Each mutation appends an immutable revision and advances its visitor pointer conditionally. Conflicting requests roll back. An opaque HTTP-only cookie identifies one browser session, shared across tabs. This is demo identity only. Sessions expire in an hour and expired records are removed on later loads. Activity shows the last 50 events.
+- CP-SAT chooses optional intervals in whole working hours, one concurrent task per person. Eligibility, availability, precedence, mandatory scope and the common deadline are hard constraints. Optional work may be deferred. Deadline first maximises priority then minimises changes. Fewest moves reverses these objectives. Both prefer earlier starts and report slack until the last task. A separate checker validates each schedule. A one-second solver cutoff with no certified optimum returns an unresolved result. Conflict sets need not be minimal.
+- Four briefing roles select from typed, ticket-linked statements. The UI always uses templates. The optional benchmark can run one combined or multiple local Ollama selections using `python -m nexus.benchmark --model INSTALLED_TAG` with a running localhost server. Seed 42, temperature zero. Unknown citations and malformed results fall back to templates. Selection differences are flagged. No ticket prose, write tools or credentials enter the model prompt.
+- Approval lives on the server for five minutes, bound to the browser reviewer, revision, expected versions and exact diff. Each edit has permission and version checks followed by read-back. Stop on ambiguity. A Jira batch is non-atomic and a concurrent external edit between read and write is still possible. The demo audit records application actions only.
+
+## Private integration boundary
+
+The adapters are Python library interfaces separate from the web process. Live tenant onboarding, mapping arbitrary project fields to skills, and persistent private approval hosting remain integration work. Use an authorised sandbox only.
+
+1. Use `async with atlassian(bearer, cloud_id) as call` from [providers](nexus/providers.py), then `await backlog(call, project)`. Pass returned issue keys into `signals(client, "org/repo", keys, verified)`. Use a GitHub httpx client with API base URL and read-only permissions. Supply verified login-to-account IDs. Unmapped individuals remain unknown, and team requests stay separate. A failed or truncated GitHub read discards partial results. Check `fresh` before use. Check failures are contextual evidence only.
+2. For an isolated Jira test project, [Sandbox](nexus/approval.py) takes the MCP call, a Jira REST client authenticated as the same reviewer, a project key and allowlisted account IDs. Use `await sandbox.read(key)` for old account and updated timestamp. A private host must authenticate the reviewer, persist a one-use grant and audit trail, then invoke `execute(grant, reviewer, sandbox.read, sandbox.allowed, sandbox.assign)`. Never accept caller-created grants. See [the mocked contract](tests/test_approval.py). Keep all provider data and tokens outside this repository and public deployment.
+
+## Measured results
+
+[Recorded run](evidence.json) on 64 paired synthetic boards, seed 727. Cases vary deadline, optional estimates, urgent scope and actual review hours (1–6). Exact reserve is an oracle ceiling. Noisy estimates differ by one or two hours before clipping. Missing reserve reproduces Jira-only. All runs found schedules. Capacity exceeded means Theo's total hours including actual review exceed the deadline. A fixed-start overlap can occur even if aggregate hours fit.
+
+| Planner | Capacity exceeded | Mean moves | Mean deferred priority | Mean solver ms |
+|---|---:|---:|---:|---:|
+| Greedy | 15/64 | 1.89 | 4.13 | 0.03 |
+| Jira only | 34/64 | 1.88 | 0.09 | 2.20 |
+| Noisy | 12/64 | 2.22 | 0.52 | 2.36 |
+| Exact | 0/64 | 2.23 | 0.38 | 2.43 |
+
+The JSON includes sample standard deviations and four template briefing runs. Citation scoring compares selected lines to canonical templates, so passing demonstrates structural consistency only. Resource measurements cover Python allocations. This narrow synthetic family cannot establish delivery outcomes or human time savings.
+
+## Verification · 21 December 2026 IST
+
+| Surface | Evidence and remaining limits |
+|---|---|
+| PostgreSQL and browser | 15 automated tests passed against local PostgreSQL. Production frontend built. Chromium walkthrough confirmed stale stop, reapproval and completion. Mobile layout inspected at 390px. |
+| GitHub REST | Public unauthenticated GETs succeeded on eight open-PR pages of apache/kafka. KAFKA-21868 matched [PR 24769](https://github.com/apache/kafka/pull/24769). Requested reviewers and checks for head 2e0cef9ea9ff returned HTTP 200 with zero individuals, teams and runs. Nonempty lists, stale heads, outages and verified mappings covered by fixtures only. |
+| Jira MCP and REST | Mocked pagination, permission, sandbox edit and read-back. Live verification pending. Public fallback uses isolated simulated Jira. |
+| Ollama | Adversarial and fallback tests only. Live model comparison pending. |
+| Hosting | Compose, Render blueprint and CI provided. Docker, hosted startup, remote CI and cold starts pending verification. |
+
+## Release and recovery
+
+The commit history progresses through fixtures, snapshot storage, adapters, planner and exhaustive checks, briefing roles, approval execution, UI, connector and isolation checks, benchmarks and packaging. Tests live under [tests](tests). CI builds the frontend and image, runs PostgreSQL tests and repeats the benchmark.
+
+For a free deployment, connect [render.yaml](render.yaml) to a dedicated PostgreSQL sandbox via a TLS-enabled DATABASE_URL, enable HTTPS and check /health and the walkthrough after a cold start. Use one worker. Rate limiting is 90 API requests per client address per minute per process. A shared proxy can group visitors. Monitor storage, request limits and free-tier sleep. The UI offers reload if the backend is unavailable. Roll back to the prior compatible image and restore a database backup if needed. Locally, `docker compose down` retains the named database volume.
