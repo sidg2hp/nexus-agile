@@ -1,19 +1,22 @@
 """Schema v1. Append-only snapshots, serialised per visitor until TTL cleanup."""
 
-import os, time, secrets
+import os
+import secrets
+import time
+
+from fastapi import HTTPException
 from sqlalchemy import (
-    create_engine,
+    JSON,
     Column,
-    Table,
+    Integer,
     MetaData,
     String,
-    JSON,
-    Integer,
-    select,
+    Table,
+    create_engine,
     delete,
+    select,
     update,
 )
-from fastapi import HTTPException
 
 url = os.getenv("DATABASE_URL", "sqlite:///nexus.db")
 engine = create_engine(url.replace("postgresql://", "postgresql+psycopg://"))

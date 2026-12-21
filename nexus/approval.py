@@ -1,6 +1,7 @@
 """The write path only accepts server-held grants. No retries on ambiguous edits."""
 
-import time, re
+import re
+import time
 
 
 async def execute(grant, reviewer, read, allowed, assign):

@@ -1,6 +1,7 @@
-from fastapi.testclient import TestClient
-from nexus.api import app
 import pytest
+from fastapi.testclient import TestClient
+
+from nexus.api import app
 
 
 @pytest.mark.parametrize(
@@ -26,3 +27,17 @@ def test_flow(mode, count):
         assert len(result["outcome"]["applied"]) == count
         assert action(a, "apply").status_code == 409
         assert action(result, "reset").json()["owners"] == b["owners"]
+
+
+def test_isolation():
+    with (
+        TestClient(app, headers={"x-board": "1"}) as a,
+        TestClient(app, headers={"x-board": "1"}) as b,
+    ):
+        revision = a.get("/api").json()["revision"]
+        current = b.get("/api").json()["revision"]
+        assert (
+            b.post("/api", json=dict(op="reset", revision=revision)).status_code == 409
+        )
+        a.post("/api", json=dict(op="reset", revision=revision))
+        assert b.get("/api").json()["revision"] == current

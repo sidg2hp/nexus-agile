@@ -1,5 +1,6 @@
-from .domain import skills
 from ortools.sat.python import cp_model as cp
+
+from .domain import skills
 
 
 def greedy(tickets, starts, limit):

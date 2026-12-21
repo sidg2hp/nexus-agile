@@ -1,16 +1,19 @@
-import time, os
+import os
+import time
 from collections import Counter
 from contextlib import asynccontextmanager
 from typing import Literal
-from fastapi import FastAPI, Request, Response, HTTPException
+
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from .domain import Board, skills, sprint, urgent
+
 from . import store
-from .planner import solve
-from .brief import coordinate
-from .providers import sample
 from .approval import execute
+from .brief import coordinate
+from .domain import Board, skills, sprint, urgent
+from .planner import solve
+from .providers import sample
 
 
 @asynccontextmanager

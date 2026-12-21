@@ -1,6 +1,7 @@
-from nexus.planner import solve, valid, greedy
-from nexus.domain import Board, sprint
 import itertools
+
+from nexus.domain import Board, sprint
+from nexus.planner import greedy, solve, valid
 
 
 def test_default():

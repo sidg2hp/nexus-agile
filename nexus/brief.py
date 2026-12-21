@@ -1,8 +1,9 @@
 """Constrained extractive agents. Models can select evidence IDs only."""
 
+from typing import Literal
+
 import httpx
 from pydantic import BaseModel, ConfigDict
-from typing import Literal
 
 
 class Choice(BaseModel):

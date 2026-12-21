@@ -1,5 +1,8 @@
-import asyncio, httpx
-from nexus.providers import backlog, signals, fresh
+import asyncio
+
+import httpx
+
+from nexus.providers import backlog, fresh, signals
 
 
 def test_jira():
@@ -59,3 +62,41 @@ def test_github():
             {},
         )
     )
+
+
+def test_mcp_session(monkeypatch):
+    from contextlib import asynccontextmanager
+
+    from mcp.types import CallToolResult
+
+    from nexus import providers
+
+    @asynccontextmanager
+    async def stream(*args, **kwargs):
+        yield "read", "write"
+
+    class Session:
+        def __init__(self, r, w):
+            assert (r, w) == ("read", "write")
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            pass
+
+        async def initialize(self):
+            pass
+
+        async def call_tool(self, name, args):
+            assert args["cloudId"] == "test"
+            return CallToolResult(content=[], structured_content={"issues": [1]})
+
+    monkeypatch.setattr(providers, "streamable_http_client", stream)
+    monkeypatch.setattr(providers, "ClientSession", Session)
+
+    async def run():
+        async with providers.atlassian("fixture", "test") as call:
+            assert await backlog(call, "PAY") == [1]
+
+    asyncio.run(run())

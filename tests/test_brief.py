@@ -1,6 +1,7 @@
+import httpx
+
 from nexus.brief import coordinate
 from nexus.domain import sprint
-import httpx
 
 
 def test_guard(monkeypatch):

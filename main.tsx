@@ -236,7 +236,9 @@ function App() {
       <button className="source" onClick={() => open("Sources")}>
         <GitPullRequest />{" "}
         {b.github
-          ? "GitHub included · " + b.reserve + "h reserved for Theo’s review"
+          ? b.away === "Theo Lim"
+            ? "GitHub included · Theo unavailable"
+            : "GitHub included · " + b.reserve + "h reserved for Theo’s review"
           : "Jira only · GitHub review excluded"}
         <ChevronRight />
       </button>
@@ -370,8 +372,9 @@ function App() {
                     {chosen === i && <CheckCircle2 />}
                   </b>
                   <span>
-                    {v.points}/{total} priority · {v.changes?.length} moves ·{" "}
-                    {v.slack}h slack
+                    {v.points}/{total} priority · {v.changes?.length}{" "}
+                    {v.changes?.length === 1 ? "move" : "moves"} · {v.slack}h
+                    slack
                   </span>
                   <small>
                     {v.deferred?.length
@@ -388,7 +391,9 @@ function App() {
                 {grant
                   ? "Resume approval"
                   : p.changes.length
-                    ? "Review " + p.changes.length + " changes"
+                    ? "Review " +
+                      p.changes.length +
+                      (p.changes.length === 1 ? " change" : " changes")
                     : "No changes needed"}
                 <ArrowRight />
               </button>
@@ -541,6 +546,9 @@ function App() {
                 {grant ? (
                   <>
                     <p>
+                      {data.events[0].event.includes("edited")
+                        ? data.events[0].event + ". "
+                        : ""}
                       Approved until {clock(grant.expires)}. Execution stops at
                       the first conflict.
                     </p>

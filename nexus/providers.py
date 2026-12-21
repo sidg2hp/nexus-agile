@@ -1,37 +1,41 @@
 """Private adapters. The public simulation never loads provider credentials."""
 
-import json, re, time
+import json
+import re
+import time
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+
+import httpx
+import httpx2
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
-import httpx
 
 
 @asynccontextmanager
 async def atlassian(bearer, site):
-    async with httpx.AsyncClient(
-        headers={"Authorization": f"Bearer {bearer}"}, timeout=20
-    ) as http:
-        async with streamable_http_client(
+    async with (
+        httpx2.AsyncClient(
+            headers={"Authorization": f"Bearer {bearer}"}, timeout=20
+        ) as http,
+        streamable_http_client(
             "https://mcp.atlassian.com/v1/mcp", http_client=http
-        ) as (reader, writer, _):
-            async with ClientSession(reader, writer) as session:
-                await session.initialize()
+        ) as (reader, writer),
+        ClientSession(reader, writer) as session,
+    ):
+        await session.initialize()
 
-                async def call(name, **args):
-                    result = await session.call_tool(name, dict(cloudId=site, **args))
-                    if result.isError:
-                        raise RuntimeError(name)
-                    return result.structuredContent or json.loads(
-                        result.content[0].text
-                    )
+        async def call(name, **args):
+            result = await session.call_tool(name, dict(cloudId=site, **args))
+            if result.is_error:
+                raise RuntimeError(name)
+            return result.structured_content or json.loads(result.content[0].text)
 
-                yield call
+        yield call
 
 
 async def backlog(call, project):
-    assert re.fullmatch("[A-Z][A-Z0-9]+", project)
+    if not re.fullmatch("[A-Z][A-Z0-9]+", project):
+        raise ValueError("Invalid project")
     cursor = {}
     rows = []
     for _ in range(10):
