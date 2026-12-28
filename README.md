@@ -85,3 +85,7 @@ The commit history progresses through fixtures, snapshot storage, adapters, plan
 For a free deployment, connect [render.yaml](render.yaml) to a dedicated PostgreSQL sandbox via a TLS-enabled DATABASE_URL, enable HTTPS and check /health and the walkthrough after a cold start. Use one worker. Rate limiting is 90 API requests per client address per minute per process. A shared proxy can group visitors. Monitor storage, request limits and free-tier sleep. The UI offers reload if the backend is unavailable. Roll back to the prior compatible image and restore a database backup if needed. Locally, `docker compose down` retains the named database volume.
 
 For the browser regression, keep the demo running, install Playwright in a separate test environment and run `BROWSER=/path/to/chromium python browser.py` from this directory. It checks the stale-ticket stop, second approval, successful completion and mobile width. Tagged builds package the tested image for manual deployment.
+
+## Container smoke test
+
+On pushes and pull requests, GitHub Actions builds the Compose stack and runs the browser scenario against the application container and a disposable PostgreSQL instance. The application has a 512 MiB memory limit with swap disabled during the check. The job summary records elapsed time from Compose startup to the first healthy response and peak application memory from the container control group. The database and image build are outside that memory limit. Hosted service cold starts and CPU quotas require a separate measurement.

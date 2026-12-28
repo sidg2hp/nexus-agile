@@ -28,12 +28,22 @@ jobs:
       - run: npm ci && npm run build
       - run: python -m pytest -q
       - run: python -m nexus.benchmark
-      - run: docker build -t nexus-agile .
-      - run: |
-          pip install playwright
-          uvicorn nexus.api:app --host 127.0.0.1 --port 8021 &
-          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8021/health
+      - run: pip install playwright
+      - name: Build the Compose stack and verify the browser journey
+        run: |
+          printf 'services:\n  web:\n    mem_limit: 512m\n    memswap_limit: 512m\n' > "$RUNNER_TEMP/limits.yml"
+          export COMPOSE_FILE="compose.yaml:$RUNNER_TEMP/limits.yml"
+          set -o pipefail
+          trap 'cd "$GITHUB_WORKSPACE"; docker compose logs --tail=80; docker compose down -v' EXIT
+          docker compose build
+          start=$SECONDS
+          docker compose up -d --wait --wait-timeout 120
+          curl --retry 30 --retry-all-errors --max-time 5 --retry-delay 1 -fsS http://127.0.0.1:8021/health
+          echo "Compose readiness took $((SECONDS - start)) seconds" | tee -a "$GITHUB_STEP_SUMMARY"
+          docker tag "$(docker compose images -q web)" nexus-agile
           BROWSER="$(command -v google-chrome)" python browser.py
+          cd "$GITHUB_WORKSPACE"
+          docker compose exec -T web cat /sys/fs/cgroup/memory.peak | awk '{printf "Application peak memory %.1f MiB\n", $1/1048576}' | tee -a "$GITHUB_STEP_SUMMARY"
       - if: startsWith(github.ref, 'refs/tags/v')
         run: docker save nexus-agile | gzip > release.tar.gz
       - uses: actions/upload-artifact@v4
