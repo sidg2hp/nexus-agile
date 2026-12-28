@@ -3,6 +3,8 @@ services:
     name: nexus-agile
     runtime: docker
     plan: free
+    region: singapore
+    autoDeployTrigger: "off"
     healthCheckPath: /health
     envVars:
       - key: HTTPS_ONLY
