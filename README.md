@@ -68,15 +68,15 @@ The JSON includes sample standard deviations and four template briefing runs. Ci
 
 The separate calls reliably returned selections on these cases. The one-call method retained full coverage only with frequent fallback. The line cap causes omissions by design. Whether the selected lines matter most to a reviewer is untested. Times include validation, fallback and any model startup, with the single-call variant run first. This fixed order and four examples limit latency comparisons. The web demo keeps templates for speed and coverage.
 
-## Verification · 21 December 2026 IST
+## Verification · 29 December 2026 IST
 
 | Surface | Evidence and remaining limits |
 |---|---|
-| PostgreSQL and browser | 19 automated tests passed against local PostgreSQL. Production frontend built. Chromium walkthrough confirmed stale stop, reapproval and completion. Mobile layout inspected at 390px. |
+| PostgreSQL and browser | 20 automated tests passed against local PostgreSQL. Production frontend built. Chromium walkthrough confirmed stale stop, reapproval and completion. Mobile layout inspected at 390px. |
 | GitHub REST | Public unauthenticated GETs succeeded on eight open-PR pages of apache/kafka. KAFKA-21868 matched [PR 24769](https://github.com/apache/kafka/pull/24769). Requested reviewers and checks for head 2e0cef9ea9ff returned HTTP 200 with zero individuals, teams and runs. Nonempty lists, stale heads, outages and verified mappings covered by fixtures only. |
 | Jira MCP and REST | Mocked pagination, permission, sandbox edit and read-back. Live verification pending. Public fallback uses isolated simulated Jira. |
 | Ollama | Local Qwen comparison completed on four synthetic boards. The browser uses deterministic templates. |
-| Hosting | Compose, Render blueprint and CI provided. Docker, hosted startup, remote CI and cold starts pending verification. |
+| Hosting | [Compose and browser CI passed](https://github.com/sidg2hp/nexus-agile/actions/runs/52359733464) with 8 s readiness and 121.9 MiB application peak. Render deployment and hosted cold starts remain unverified. |
 
 ## Release and recovery
 
