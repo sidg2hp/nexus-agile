@@ -3,6 +3,9 @@
 !nexus/*.py
 !nexus
 !main.tsx
+!Portrait.tsx
+!public
+!public/nexus.svg
 !index.html
 !tsconfig.json
 !style.css

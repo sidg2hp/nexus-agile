@@ -2,7 +2,8 @@ FROM node:22-slim AS web
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
-COPY index.html main.tsx style.css tsconfig.json ./
+COPY index.html main.tsx Portrait.tsx style.css tsconfig.json ./
+COPY public ./public
 RUN npm run build
 
 FROM python:3.12-slim
