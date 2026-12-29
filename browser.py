@@ -12,6 +12,15 @@ with sync_playwright() as playwright:
     def click(label):
         page.get_by_text(label, exact=True).click()
 
+    page.get_by_role("button", name="PAY-142 Retry failed transfers for Hana Park").click()
+    expect(page.locator("dialog")).to_contain_text("Planned for hours 1–7")
+    page.keyboard.press("Escape")
+    click("Changes only")
+    expect(page.locator("tbody tr")).to_have_count(4)
+    click("Fewest moves")
+    expect(page.locator("tbody tr")).to_have_count(1)
+    click("Deadline first")
+    click("Changes only")
     click("Review 4 changes")
     click("Approve assignee changes")
     click("Edit first ticket in Jira")
@@ -25,4 +34,5 @@ with sync_playwright() as playwright:
     page.keyboard.press("Escape")
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert page.locator(".chart").evaluate("node => node.scrollWidth <= node.clientWidth")
     browser.close()

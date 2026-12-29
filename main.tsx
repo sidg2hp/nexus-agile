@@ -11,7 +11,11 @@ import {
   ListChecks,
   CalendarDays,
   UsersRound,
-  Layers3,
+  ChartGantt,
+  ListTodo,
+  Clock3,
+  Milestone,
+  Filter,
   BookOpen,
   ShieldCheck,
   Flag,
@@ -19,6 +23,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import "@fontsource-variable/inter";
+import "@fontsource-variable/manrope";
+import { Portrait } from "./Portrait";
 import "./style.css";
 type Board = {
   deadline: number;
@@ -87,6 +93,7 @@ function Changes({ diff }: { diff: Diff[] }) {
   );
 }
 function App() {
+  const [changedOnly, filter] = useState(false);
   const [data, set] = useState<Data>(),
     [panel, open] = useState(""),
     [chosen, choose] = useState(0),
@@ -97,6 +104,10 @@ function App() {
     wait(true);
     fail("");
     try {
+      if (op === "reset") {
+        filter(false);
+        choose(0);
+      }
       let res = await fetch(
         "/api",
         op
@@ -163,14 +174,20 @@ function App() {
   function change(update: Partial<Board>) {
     send("plan", { board: { ...b, ...update } });
   }
+  const backlog = tickets.filter(
+    (t) => !changedOnly || p.changes?.some((c) => c.key === t.key),
+  );
   const timeline = (
-    <section>
+    <section className="schedule">
       <div className="heading">
         <h2>
           <CalendarDays />
           Team schedule
         </h2>
-        <span>{b.deadline} working hours</span>
+        <span className="duration">
+          <Clock3 />
+          {b.deadline} working hours
+        </span>
       </div>
       <div className="chart">
         <div className="lane top">
@@ -184,7 +201,7 @@ function App() {
         {names.map((n, i) => (
           <div key={n} className="lane">
             <div className="profile">
-              <b className={"dot c" + i}>{n.split(" ").map((x) => x[0])}</b>
+              <Portrait name={n} />
               <div>
                 <strong>{n}</strong>
                 <small>{skills[n].join(" • ")}</small>
@@ -201,10 +218,17 @@ function App() {
                   {n === "Theo Lim" && b.github && b.reserve > 0 && (
                     <button
                       className="block review"
-                      style={{ width: (100 * b.reserve) / b.deadline + "%" }}
+                      aria-label={"PR #83 code review, " + b.reserve + " hours"}
+                      style={{
+                        width:
+                          Math.min(100, (100 * b.reserve) / b.deadline) + "%",
+                      }}
                       onClick={() => open("Sources")}
                     >
-                      <span>PR #83</span>Review · {b.reserve}h
+                      <span>PR #83</span>
+                      <span className="description">
+                        Code review · {b.reserve}h
+                      </span>
                     </button>
                   )}
                   {tickets.map((t) => {
@@ -213,7 +237,10 @@ function App() {
                       r?.owner === n && (
                         <button
                           key={t.key}
-                          title={t.title}
+                          title={
+                            t.key + " · " + t.title + " · " + t.hours + "h"
+                          }
+                          aria-label={t.key + " " + t.title + " for " + n}
                           className={"block c" + i}
                           style={{
                             left: (r.start * 100) / b.deadline + "%",
@@ -222,7 +249,7 @@ function App() {
                           onClick={() => open(t.key)}
                         >
                           <span>{t.key}</span>
-                          {t.title}
+                          <span className="description">{t.title}</span>
                         </button>
                       )
                     );
@@ -248,12 +275,19 @@ function App() {
   return (
     <fieldset disabled={busy}>
       <header>
-        <div className="wrap">
-          <h2 className="brand">
-            <Layers3 />
-            Nexus Agile
-          </h2>
-          <strong className="active">Sprint recovery</strong>
+        <h2 className="brand">
+          <img src="/nexus.svg" alt="" width="34" height="34" />
+          <span>Nexus Agile</span>
+        </h2>
+        <nav aria-label="Workspace">
+          <a href="#release">
+            <ChartGantt />
+            Planner
+          </a>
+          <a href="#backlog">
+            <ListTodo />
+            Backlog
+          </a>
           <button onClick={() => open("Sources")}>
             <GitPullRequest />
             Sources
@@ -262,26 +296,29 @@ function App() {
             <History />
             Activity
           </button>
+        </nav>
+        <button className="reset" onClick={() => send("reset")}>
+          <RotateCcw />
+          Reset
+        </button>
+      </header>
+      <main id="release">
+        <div className="context">
+          <Milestone /> Payments <ChevronRight /> Sprint 42 <ChevronRight />
+          <b>Sprint recovery</b>
           <span className="badge">
             <FlaskConical />
             Simulation
           </span>
-          <button onClick={() => send("reset")}>
-            <RotateCcw />
-            Reset
-          </button>
         </div>
-      </header>
-      <main>
         {warning}
         <div className="heading title">
           <div>
-            <span>Payments &nbsp; / &nbsp; Sprint 42</span>
             <h1>Payouts release</h1>
           </div>
           <button className="outline" onClick={() => open("Stand-up brief")}>
             <BookOpen />
-            Brief
+            Stand-up brief
           </button>
           <button className="outline" onClick={() => open("Scenario")}>
             <SlidersHorizontal />
@@ -344,9 +381,17 @@ function App() {
           </button>
         )}
         {p.error ? (
-          <section>
+          <section role="status">
             <h2>Schedule unavailable</h2>
             <p>{p.error}</p>
+            <button className="outline" onClick={() => change({})}>
+              Replan
+            </button>
+            {!plans[1 - chosen].error && (
+              <button className="outline" onClick={() => choose(1 - chosen)}>
+                Try the other plan
+              </button>
+            )}
             <button className="outline" onClick={() => open("Scenario")}>
               Edit scenario
             </button>
@@ -362,7 +407,7 @@ function App() {
               {plans.map((v, i) => (
                 <button
                   key={i}
-                  disabled={!!grant}
+                  disabled={!!grant || !!v.error}
                   aria-pressed={chosen === i}
                   onClick={() => choose(i)}
                   className="choice"
@@ -371,16 +416,33 @@ function App() {
                     {i ? "Fewest moves" : "Deadline first"}
                     {chosen === i && <CheckCircle2 />}
                   </b>
-                  <span>
-                    {v.points}/{total} priority · {v.changes?.length}{" "}
-                    {v.changes?.length === 1 ? "move" : "moves"} · {v.slack}h
-                    slack
-                  </span>
-                  <small>
-                    {v.deferred?.length
-                      ? "Defer " + v.deferred.join(", ")
-                      : "All issues scheduled"}
-                  </small>
+                  {v.error ? (
+                    <small>{v.error}</small>
+                  ) : (
+                    <>
+                      <span className="priority">
+                        <span
+                          style={{ width: (v.points / total) * 100 + "%" }}
+                        />
+                      </span>
+                      <span className="score">
+                        <strong>
+                          {v.points}/{total}
+                        </strong>{" "}
+                        priority{" "}
+                        <span>
+                          {v.changes.length}{" "}
+                          {v.changes.length === 1 ? "move" : "moves"}
+                        </span>{" "}
+                        <span>{v.slack}h slack</span>
+                      </span>
+                      <small>
+                        {v.deferred.length
+                          ? "Defer " + v.deferred.join(", ")
+                          : "All issues scheduled"}
+                      </small>
+                    </>
+                  )}
                 </button>
               ))}
               <button
@@ -401,11 +463,25 @@ function App() {
             </section>
           </div>
         )}
-        <section>
+        <section id="backlog">
           <div className="heading">
-            <h2>Sprint backlog</h2>
-            <span>{tickets.length} issues</span>
+            <h2>
+              Sprint backlog <span>{backlog.length}</span>
+            </h2>
+            <button
+              className="filter"
+              aria-pressed={changedOnly}
+              onClick={() => filter(!changedOnly)}
+            >
+              <Filter />
+              Changes only
+            </button>
           </div>
+          {backlog.length === 0 && (
+            <p>
+              No planned owner changes. Turn off the filter to see every issue.
+            </p>
+          )}
           <div className="scroll">
             <table>
               <thead>
@@ -423,7 +499,7 @@ function App() {
                 </tr>
               </thead>
               <tbody>
-                {tickets.map((t) => (
+                {backlog.map((t) => (
                   <tr key={t.key}>
                     <td>
                       <button onClick={() => open(t.key)}>{t.key}</button>
@@ -433,9 +509,15 @@ function App() {
                     </td>
                     <td>{t.hours}h</td>
                     <td>{t.points}</td>
-                    <td>{owners[t.key]}</td>
                     <td>
-                      <strong>
+                      <div className="profile">
+                        <Portrait name={owners[t.key]} />
+                        {owners[t.key]}
+                      </div>
+                    </td>
+                    <td>
+                      <strong className="profile">
+                        <Portrait name={p.plan?.[t.key]?.owner || ""} />
                         {p.plan?.[t.key]?.owner || (p.error ? "—" : "Deferred")}
                       </strong>
                     </td>
@@ -479,6 +561,18 @@ function App() {
                   Depends on {ticket.after.join(", ") || "no other tickets"}
                 </p>
                 <p>Current assignee · {owners[ticket.key]}</p>
+                {p.plan?.[ticket.key] && (
+                  <div className="assignment">
+                    <Portrait name={p.plan[ticket.key].owner} />
+                    <div>
+                      <strong>{p.plan[ticket.key].owner}</strong>
+                      <p>
+                        Planned for hours {p.plan[ticket.key].start + 1}–
+                        {p.plan[ticket.key].end}
+                      </p>
+                    </div>
+                  </div>
+                )}
               </>
             )}
             {panel === "Scenario" && (
