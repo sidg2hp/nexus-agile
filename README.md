@@ -2,7 +2,7 @@
 
 A sprint lead loses an API owner two days before a payouts release. Who can take seven hours of work before QA starts? Compare a Jira-only schedule against one that protects an engineer's pending review. Inspect and approve the exact assignee changes.
 
-[Watch the local demo](docs/walkthrough.mp4)
+[Open the live demo](https://nexus-agile.onrender.com) · [Watch the walkthrough](docs/walkthrough.mp4)
 
 ![Review reserve and two alternative sprint schedules](docs/dashboard.png)
 
@@ -76,7 +76,7 @@ The separate calls reliably returned selections on these cases. The one-call met
 | GitHub REST | Public unauthenticated GETs succeeded on eight open-PR pages of apache/kafka. KAFKA-21868 matched [PR 24769](https://github.com/apache/kafka/pull/24769). Requested reviewers and checks for head 2e0cef9ea9ff returned HTTP 200 with zero individuals, teams and runs. Nonempty lists, stale heads, outages and verified mappings covered by fixtures only. |
 | Jira MCP and REST | Mocked pagination, permission, sandbox edit and read-back. Live verification pending. Public fallback uses isolated simulated Jira. |
 | Ollama | Local Qwen comparison completed on four synthetic boards. The browser uses deterministic templates. |
-| Hosting | [Compose and browser CI passed](https://github.com/sidg2hp/nexus-agile/actions/runs/52359733464) with 8 s readiness and 121.9 MiB application peak. Render deployment and hosted cold starts remain unverified. |
+| Hosting | [Compose and browser CI passed](https://github.com/sidg2hp/nexus-agile/actions/runs/52359733464) with 8 s readiness and 121.9 MiB application peak. Render Free and Neon Free passed the browser flow for stale approvals and successful replanning. Resetting one browser left another visitor’s state intact. |
 
 ## Release and recovery
 
@@ -85,6 +85,10 @@ The commit history progresses through fixtures, snapshot storage, adapters, plan
 For a free deployment, connect [render.yaml](render.yaml) to a dedicated PostgreSQL sandbox via a TLS-enabled DATABASE_URL, enable HTTPS and check /health and the walkthrough after a cold start. Use one worker. Rate limiting is 90 API requests per client address per minute per process. A shared proxy can group visitors. Monitor storage, request limits and free-tier sleep. The UI offers reload if the backend is unavailable. Roll back to the prior compatible image and restore a database backup if needed. Locally, `docker compose down` retains the named database volume.
 
 For the browser regression, keep the demo running, install Playwright in a separate test environment and run `BROWSER=/path/to/chromium python browser.py` from this directory. It checks the stale-ticket stop, second approval, successful completion and mobile width. Tagged builds package the tested image for manual deployment.
+
+## Hosted demo · 29 December 2026
+
+First deployment took 74 seconds from build request to live status. The application stores fictional boards in Neon. All Jira changes in the browser stay inside the demo. These elapsed times include the image build. [Render Free](https://render.com/docs/free) sleeps after 15 idle minutes and shares 750 running hours per month across the workspace. Allow time for the first request after sleep. If the service is unavailable, use the walkthrough above or run locally. Automatic deployment is off.
 
 ## Container smoke test
 
